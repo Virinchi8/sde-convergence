@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from sdeconv.fit import fit_loglog
+from sdeconv.fit import fit_loglog, jackknife_slope_stderr
 from sdeconv.gbm import GBMParams, brownian_increments, coarsen_to, exact_terminal
 from sdeconv.schemes import euler_maruyama_step, terminal_value
 from sdeconv.strong import strong_errors
@@ -89,3 +89,24 @@ def test_plain_and_coupled_estimators_agree(call):
 
 def test_antithetic_pairs_reduce_variance(call):
     assert np.all(call.antithetic_variance_ratio > 1.5)
+
+
+def test_jackknife_slope_stderr_ignores_noise_that_cannot_move_the_slope():
+    h = 2.0 ** -np.arange(2, 8)
+    rng = np.random.default_rng(204)
+    # Rescaling every level by the same factor changes the intercept only.
+    batches = h * rng.uniform(0.9, 1.1, size=(50, 1))
+    assert jackknife_slope_stderr(h, batches) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_jackknife_slope_stderr_matches_independent_repeats():
+    # With a linear-in-noise setup, the jackknife should recover the spread of
+    # the pooled slope over fresh data.
+    h = 2.0 ** -np.arange(2, 8)
+    rng = np.random.default_rng(205)
+    slopes, estimates = [], []
+    for _ in range(200):
+        batches = h * (1.0 + 0.2 * rng.standard_normal((50, h.size)))
+        slopes.append(fit_loglog(h, batches.mean(axis=0)).slope)
+        estimates.append(jackknife_slope_stderr(h, batches))
+    assert np.median(estimates) == pytest.approx(np.std(slopes, ddof=1), rel=0.2)

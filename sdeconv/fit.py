@@ -55,13 +55,23 @@ def local_slopes(h: ArrayLike, error: ArrayLike) -> FloatArray:
     return np.diff(log_e) / np.diff(log_h)
 
 
-def batch_slope_stderr(h: ArrayLike, batch_errors: FloatArray) -> float:
-    """Monte Carlo standard error of a fitted slope, by the batch-means method.
+def jackknife_slope_stderr(h: ArrayLike, batch_errors: FloatArray) -> float:
+    """Monte Carlo standard error of a fitted slope, by the delete-one jackknife.
 
     ``batch_errors`` has shape ``(n_batches, n_levels)``, each row an estimate
-    from independent paths. The slope is fitted once per batch and the spread of
-    those slopes gives the standard error. Correlation between levels is handled
+    from the same number of independent paths. The slope is refitted with one
+    batch left out at a time. Correlation between levels is handled
     automatically.
+
+    Fitting each batch on its own would be wrong here: a single batch of a weak
+    error can be mostly noise, and ``log|noise|`` says nothing about the slope.
+    Leaving one batch out keeps every refit close to the full estimate. The
+    result is still meaningless if the full estimate is itself mostly noise.
     """
-    slopes = [fit_loglog(h, np.abs(row)).slope for row in batch_errors]
-    return float(np.std(slopes, ddof=1) / np.sqrt(len(slopes)))
+    batches = np.asarray(batch_errors, dtype=np.float64)
+    n = batches.shape[0]
+    if n < 2:
+        raise ValueError("need at least 2 batches")
+    leave_one_out = (batches.sum(axis=0) - batches) / (n - 1)
+    slopes = np.array([fit_loglog(h, np.abs(row)).slope for row in leave_one_out])
+    return float(np.sqrt((n - 1) / n * np.sum((slopes - slopes.mean()) ** 2)))
