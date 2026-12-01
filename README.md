@@ -1,5 +1,9 @@
 # sde-convergence
 
+[![CI](https://github.com/Virinchi8/sde-convergence/actions/workflows/ci.yml/badge.svg)](https://github.com/Virinchi8/sde-convergence/actions/workflows/ci.yml)
+
+**Results page:** https://sde-convergence.vercel.app
+
 A numerical study of how fast the Euler-Maruyama (EM) scheme converges for
 geometric Brownian motion, with Milstein for comparison.
 
