@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SDE Convergence: Euler-Maruyama on GBM</title>
+<style>
+:root{--bg:#f6f6f3;--surface:#fcfcfb;--ink:#0b0b0b;--muted:#52514e;--line:#e0dfd9;--link:#1d5fae}
+@media (prefers-color-scheme:dark){:root{--bg:#121211;--surface:#1a1a19;--ink:#f0efec;--muted:#c3c2b7;--line:#34332f;--link:#7ab4f5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.7rem;line-height:1.25;margin:0 0 8px}
+h2{font-size:1.2rem;margin:40px 0 12px}
+p,li{max-width:72ch}
+a{color:var(--link)}
+.muted{color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:24px 0}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.tile b{display:block;font-size:1.9rem;line-height:1.3}
+.tile span{color:var(--muted);font-size:.85rem}
+figure{margin:16px 0;background:#fcfcfb;border:1px solid var(--line);border-radius:8px;padding:8px}
+figure img{display:block;width:100%;height:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+</style>
+</head>
+<body>
+<main>
+<h1>How fast does Euler-Maruyama converge on geometric Brownian motion?</h1>
+<p class="muted">dS = μS dt + σS dW with S₀ = 100, μ = 0.05, σ = 0.2, T = 1.
+Step sizes h = T/2<sup>k</sup>, k = 2…9.
+<a href="https://github.com/Virinchi8/sde-convergence">Source code on GitHub</a>.</p>
+<div class="tiles"><div class="tile"><span>EM strong slope</span><b>0.492</b><span>theory 0.5</span></div><div class="tile"><span>Milstein strong slope</span><b>0.986</b><span>theory 1</span></div><div class="tile"><span>EM weak slope, f(x) = x</span><b>0.999</b><span>theory 1</span></div><div class="tile"><span>EM weak slope, call (coupled)</span><b>1.040</b><span>theory 1</span></div></div>
+
+<h2>Strong error E|S_T − S_T^h|</h2>
+<p>200,000 paths. Every step size uses the same Brownian paths.</p>
+<figure><a href="figures/strong_error.png"><img src="figures/strong_error.png" alt="Log-log plot of strong error against step size for Euler-Maruyama and Milstein" loading="lazy"></a></figure>
+<div class="scroll"><table><thead><tr><th>h</th><th>EM error</th><th>EM 95% CI</th><th>Milstein error</th><th>Milstein 95% CI</th></tr></thead><tbody><tr><td>1/4</td><td>1.13596</td><td>[1.13141, 1.14051]</td><td>0.20593</td><td>[0.20504, 0.20683]</td></tr><tr><td>1/8</td><td>0.82021</td><td>[0.81712, 0.82330]</td><td>0.10661</td><td>[0.10618, 0.10705]</td></tr><tr><td>1/16</td><td>0.58784</td><td>[0.58571, 0.58997]</td><td>0.05437</td><td>[0.05415, 0.05459]</td></tr><tr><td>1/32</td><td>0.41759</td><td>[0.41610, 0.41908]</td><td>0.02749</td><td>[0.02739, 0.02760]</td></tr><tr><td>1/64</td><td>0.29626</td><td>[0.29521, 0.29730]</td><td>0.01381</td><td>[0.01376, 0.01387]</td></tr><tr><td>1/128</td><td>0.20958</td><td>[0.20884, 0.21031]</td><td>0.00693</td><td>[0.00691, 0.00696]</td></tr><tr><td>1/256</td><td>0.14878</td><td>[0.14826, 0.14930]</td><td>0.00347</td><td>[0.00345, 0.00348]</td></tr><tr><td>1/512</td><td>0.10512</td><td>[0.10476, 0.10549]</td><td>0.00173</td><td>[0.00173, 0.00174]</td></tr></tbody></table></div>
+
+<h2>Weak error</h2>
+<figure><a href="figures/weak_mean.png"><img src="figures/weak_mean.png" alt="Log-log plot of the closed-form weak error of the mean" loading="lazy"></a></figure>
+<p>For the call with strike 100 (4,000,000 antithetic pairs),
+the plain estimator is mostly Monte Carlo noise at small h. The coupled estimator
+has the same expectation and much lower variance.</p>
+<figure><a href="figures/weak_call.png"><img src="figures/weak_call.png" alt="Call weak error from the plain and coupled estimators, marking unresolved points" loading="lazy"></a></figure>
+<div class="scroll"><table><thead><tr><th>h</th><th>f(x) = x</th><th>Call, plain ± 95%</th><th>Resolved</th><th>Call, coupled ± 95%</th><th>Resolved</th></tr></thead><tbody><tr><td>1/4</td><td>-0.032576</td><td>-0.03552 ± 0.00672</td><td>yes</td><td>-0.03714 ± 0.00089</td><td>yes</td></tr><tr><td>1/8</td><td>-0.016357</td><td>-0.01474 ± 0.00696</td><td>yes</td><td>-0.01637 ± 0.00063</td><td>yes</td></tr><tr><td>1/16</td><td>-0.008196</td><td>-0.00613 ± 0.00708</td><td>marginal</td><td>-0.00776 ± 0.00045</td><td>yes</td></tr><tr><td>1/32</td><td>-0.004102</td><td>-0.00205 ± 0.00714</td><td>no</td><td>-0.00367 ± 0.00032</td><td>yes</td></tr><tr><td>1/64</td><td>-0.002052</td><td>-0.00017 ± 0.00717</td><td>no</td><td>-0.00180 ± 0.00023</td><td>yes</td></tr><tr><td>1/128</td><td>-0.001026</td><td>+0.00069 ± 0.00719</td><td>no</td><td>-0.00093 ± 0.00016</td><td>yes</td></tr><tr><td>1/256</td><td>-0.000513</td><td>+0.00118 ± 0.00720</td><td>no</td><td>-0.00045 ± 0.00011</td><td>yes</td></tr><tr><td>1/512</td><td>-0.000257</td><td>+0.00139 ± 0.00720</td><td>no</td><td>-0.00023 ± 0.00008</td><td>yes</td></tr></tbody></table></div>
+
+<h2>Mean-square stability</h2>
+<figure><a href="figures/stability.png"><img src="figures/stability.png" alt="Mean-square stability region of Euler-Maruyama inside the region of the exact SDE" loading="lazy"></a></figure>
+
+<h2>Failure on the CIR square-root process</h2>
+<figure><a href="figures/cir.png"><img src="figures/cir.png" alt="A naive Euler-Maruyama path going negative, and the fraction of paths that fail by step size" loading="lazy"></a></figure>
+
+<h2>What did not hold up</h2>
+<p>Each fitted slope is compared with theory below. The numbers come from the fixed seeds used by <code>scripts/make_results.py</code>.</p>
+<ul><li><strong>The EM strong slope is 0.4918, not 0.5.</strong> Its Monte Carlo standard error is 0.0005, so the gap is not noise. The slope between neighbouring step sizes is 0.470 at the coarse end and 0.501 at the finest pair. Without the two coarsest steps the fit is 0.4966 ± 0.0007, which is closer but still below 0.5. The likely reason is that order 1/2 describes the limit of small <code>h</code> and the coarse steps are not there yet. The local slopes support this reading, but the experiment does not prove it.</li><li><strong>The Milstein strong slope is 0.9864, not 1.</strong> The standard error is 0.0002. The local slope rises from 0.950 at the coarse end to about 0.999, and the fit without the two coarsest steps is 0.9945 ± 0.0003. The pattern is the same as for EM.</li><li><strong>The closed-form weak slope is 0.9985, not exactly 1.</strong> There is no sampling noise here. The local slope rises from 0.9939 to 0.9999, as expected when higher-order terms in <code>h</code> fade.</li><li><strong>Plain antithetic Monte Carlo could not measure the call weak error at most step sizes.</strong> With 4,000,000 pairs its 95% half-width is about 0.007 at every <code>h</code>, while the weak error falls from 0.037 to 0.00023. It is resolved at <code>h = 1/4</code> and <code>1/8</code>, marginal at <code>1/16</code>, and <strong>not resolved from <code>1/32</code> to <code>1/512</code></strong>. At <code>1/512</code> the noise is about 31 times the error. Bringing them level would need about 3.8 billion pairs, roughly 950 times as many.</li><li><strong>The plain slopes are not evidence of anything.</strong> The fit over all points gives 0.76 and is largely a fit to noise, so no Monte Carlo error bar is quoted for it. Keeping only the three points that pass the half-width test gives 1.27, but there are just three and one is marginal.</li><li><strong>The apparent sign change in the plain estimate is not real.</strong> At small <code>h</code> the plain estimate turns positive. At every <code>h</code> it sits about 0.0016 above the coupled estimate, which is under half of its own standard error. All step sizes share the same paths, so this is one sampling error that shifts every point together. The plain error bars at different <code>h</code> are not independent.</li><li><strong>Antithetic variates were not enough on their own.</strong> At equal path count they cut the variance by a factor of only about 2.0 to 2.1, which narrows the error bars by a factor of about 1.4.</li><li><strong>The headline call slope relies on an estimator that goes beyond comparing a simulated price with Black-Scholes.</strong> The coupled estimator resolves all eight points, with half-widths 7.5 to 90 times narrower than the plain ones. It works here because the exact GBM solution is known on each path, which is not true for most SDEs. Its finest point is the weakest: -0.000233 ± 0.000080, an uncertainty of about 34%.</li><li><strong>The call weak slope is 1.040 ± 0.032.</strong> This is consistent with 1. Without the two coarsest steps it is 1.009 ± 0.048. The local slopes are noisier than in the other fits (0.95 to 1.18), and this is a single seed.</li><li><strong>The first version of the slope error bar was wrong.</strong> It fitted a slope to each batch separately. For the call, one batch at small <code>h</code> is mostly noise, and that method reported 0.016, half the jackknife value. It would have made 1.040 look like a real departure from theory. <code>scripts/check_jackknife.py</code> compares the jackknife with repeats over 40 seeds. For the EM strong slope the two agree (0.0023 against 0.0025). In a deliberately noisy call setting the jackknife is about 20% too small (0.16 against 0.20), so treat the call error bar as approximate.</li><li><strong>Smaller steps did not rescue naive EM on CIR.</strong> With the Feller condition violated, 74% to 76% of paths went negative at every step size from <code>1/16</code> to <code>1/1024</code>. With it satisfied, the fraction fell from 13.6% to 0.5% but did not reach zero.</li><li><strong>The CIR demo does not measure the accuracy of full truncation.</strong> The mean of <code>v_T</code> is 0.0402 to 0.0405 against an exact 0.04. These gaps are only about one standard error, and all step sizes share paths, so the run establishes neither a bias nor a convergence rate. It shows only that the scheme stays defined and returns non-negative values.</li><li><strong>Not covered.</strong> The call payoff has a kink, so the textbook weak order theorem for smooth payoffs does not apply to it directly; a slope near 1 here is an observation. The stability formula is checked for a single step by quadrature. No long-time simulation of stability was run.</li></ul>
+
+<h2>AI assistance</h2>
+<p>This project was built with AI assistance. The AI assistant wrote the code in <code>sdeconv/</code>, the tests, the scripts (including the mutation check), the CI and hosting configuration, the figures and results page, this README including the "What did not hold up" analysis, and the empty skeleton of <code>notes/convergence.tex</code> (headings and TODO markers only). The AI assistant did not write any proofs. Virinchi Thota specified the problem, the methods to use and the deliverables, and is the author of the proofs once they are added.</p>
+</main>
+</body>
+</html>
